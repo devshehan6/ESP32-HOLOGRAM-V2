@@ -82,9 +82,9 @@
 			(subtractmaskfromsilk no)
 			(outputformat 1)
 			(mirror no)
-			(drillshape 1)
+			(drillshape 0)
 			(scaleselection 1)
-			(outputdirectory "")
+			(outputdirectory "docs/")
 		)
 	)
 	(footprint "Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal"
@@ -13409,7 +13409,7 @@
 			(clearance 0.5)
 		)
 		(min_thickness 0.25)
-		(fill
+		(fill yes
 			(thermal_gap 0.5)
 			(thermal_bridge_width 0.5)
 			(island_removal_mode 0)
@@ -13417,6 +13417,16 @@
 		(polygon
 			(pts
 				(xy 241 84.5) (xy 241 116) (xy 55.5 116) (xy 55.5 84.5)
+			)
+		)
+		(filled_polygon
+			(layer "Edge.Cuts")
+			(island yes)
+			(pts
+				(xy 240.943039 84.519685) (xy 240.988794 84.572489) (xy 241 84.624) (xy 241 115.876) (xy 240.980315 115.943039)
+				(xy 240.927511 115.988794) (xy 240.876 116) (xy 55.624 116) (xy 55.556961 115.980315) (xy 55.511206 115.927511)
+				(xy 55.5 115.876) (xy 55.5 84.624) (xy 55.519685 84.556961) (xy 55.572489 84.511206) (xy 55.624 84.5)
+				(xy 240.876 84.5)
 			)
 		)
 	)
