@@ -716,6 +716,23 @@
     </form>
   </dialog>
 
+  <!-- Add Missing Rows Confirmation Dialog -->
+  <dialog id="addRowsDialog" aria-labelledby="addRowsTitle" closedby="any">
+    <div class="dlg-head">
+      <h1 id="addRowsTitle">Add Missing Rows?</h1>
+      <button type="button" class="chip" id="closeAddRowsBtn" aria-label="Close">✕</button>
+    </div>
+    <p id="addRowsMsg" class="dlg-note" style="font-size:.86rem;color:var(--text);margin:0 0 8px;"></p>
+    <p class="dlg-note" style="margin:0;">Choose <b>OK, Add Rows</b> to append them at the bottom, or <b>Skip Extra</b> to draw only within existing rows.</p>
+    <form method="dialog" id="addRowsForm">
+      <div class="dlg-actions">
+        <button type="submit" class="btn" value="cancel">Cancel</button>
+        <button type="submit" class="btn" value="skip">Skip Extra</button>
+        <button type="submit" class="btn primary" id="confirmAddRowsBtn" value="add" autofocus>OK, Add Rows</button>
+      </div>
+    </form>
+  </dialog>
+
 <script src="font7px.js"></script>
 <script>
 // ---------- Keys ----------
@@ -772,6 +789,12 @@ const settingsForm     = document.getElementById("settingsForm");
 const pixelCountInput  = document.getElementById("pixelCountInput");
 const textGapInput     = document.getElementById("textGapInput");
 const settingsIpInput  = document.getElementById("settingsIpInput");
+
+// Add-rows confirm dialog UI
+const addRowsDialog     = document.getElementById("addRowsDialog");
+const addRowsMsg        = document.getElementById("addRowsMsg");
+const confirmAddRowsBtn = document.getElementById("confirmAddRowsBtn");
+let pendingTextAction   = null;
 
 function setStatus(msg, cls = "") {
   statusEl.textContent = msg;
@@ -1123,10 +1146,20 @@ function collectTextPoints(rawText, charGap, startR, startC, dir, flipH, flipV, 
   });
 
   const isVertical = (dir === "ttb" || dir === "btt");
+  let lastActiveIdx = -1;
+  for (let i = bitmaps.length - 1; i >= 0; i--) {
+    if (bitmaps[i].width > 0) { lastActiveIdx = i; break; }
+  }
+  let neededRows = 0;
+  if (lastActiveIdx >= 0) {
+    const activeBandSpan = (lastActiveIdx + 1) * GLYPH_HEIGHT + lastActiveIdx * textLineGap;
+    neededRows = isVertical ? (startR + maxW) : (startR + activeBandSpan);
+  }
   return {
     lineCount: textLines.length,
     reqRows: isVertical ? maxW : bandSpan,
     reqCols: isVertical ? bandSpan : maxW,
+    neededRows,
     totalOn,
     skippedOn,
     points
@@ -1166,6 +1199,34 @@ function updateTextFitPreview() {
   }
 }
 
+function commitTextToFrame(raw, opts, addRowsCount = 0) {
+  const frame = frames[currentFrame];
+  if (!frame) return;
+
+  if (addRowsCount > 0) {
+    for (let i = 0; i < addRowsCount; i++) frame.push(newLine());
+  }
+
+  if (textClearFirst.checked) {
+    frame.forEach(line => line.fill(0));
+  }
+
+  const res = collectTextPoints(raw, opts.charGap, opts.startR, opts.startC, opts.dir, opts.flipH, opts.flipV, frame.length, ledCount);
+  for (const [r, c] of res.points) {
+    frame[r][c] = 1;
+  }
+
+  saveDB();
+  render();
+
+  const addedNote = addRowsCount > 0 ? ` • added ${addRowsCount} row(s) at bottom` : "";
+  if (res.skippedOn > 0) {
+    setStatus(`Text added (${res.points.length} px drawn, ${res.skippedOn} out-of-bounds px skipped${addedNote}).`, "ok");
+  } else {
+    setStatus(`Text added to Frame ${currentFrame + 1}${addedNote}.`, "ok");
+  }
+}
+
 function applyTextToFrame() {
   const frame = frames[currentFrame];
   if (!frame) { setStatus("No frame selected.", "err"); return; }
@@ -1179,24 +1240,34 @@ function applyTextToFrame() {
   }
 
   const opts = getTextOptions();
-  if (textClearFirst.checked) {
-    frame.forEach(line => line.fill(0));
+  const preview = collectTextPoints(raw, opts.charGap, opts.startR, opts.startC, opts.dir, opts.flipH, opts.flipV, frame.length, ledCount);
+  const missingRows = preview.neededRows - frame.length;
+
+  if (missingRows > 0) {
+    pendingTextAction = { raw, opts, missingRows };
+    addRowsMsg.textContent = `This text needs ${preview.neededRows} row(s) downward, but Frame ${currentFrame + 1} currently has ${frame.length} row(s). Add ${missingRows} row(s) to the bottom?`;
+    confirmAddRowsBtn.textContent = `OK, Add ${missingRows} Row${missingRows === 1 ? "" : "s"}`;
+    addRowsDialog.showModal();
+    return;
   }
 
-  const res = collectTextPoints(raw, opts.charGap, opts.startR, opts.startC, opts.dir, opts.flipH, opts.flipV, frame.length, ledCount);
-  for (const [r, c] of res.points) {
-    frame[r][c] = 1;
-  }
-
-  saveDB();
-  render();
-
-  if (res.skippedOn > 0) {
-    setStatus(`Text added (${res.points.length} px drawn, ${res.skippedOn} out-of-bounds px skipped).`, "ok");
-  } else {
-    setStatus(`Text added to Frame ${currentFrame + 1}.`, "ok");
-  }
+  commitTextToFrame(raw, opts, 0);
 }
+
+document.getElementById("closeAddRowsBtn").addEventListener("click", () => addRowsDialog.close("cancel"));
+addRowsDialog.addEventListener("close", () => {
+  const action = addRowsDialog.returnValue;
+  addRowsDialog.returnValue = "";
+  const pending = pendingTextAction;
+  pendingTextAction = null;
+  if (!pending) return;
+
+  if (action === "add") {
+    commitTextToFrame(pending.raw, pending.opts, pending.missingRows);
+  } else if (action === "skip") {
+    commitTextToFrame(pending.raw, pending.opts, 0);
+  }
+});
 
 document.getElementById("applyTextBtn").addEventListener("click", applyTextToFrame);
 textInput.addEventListener("input", updateTextFitPreview);
@@ -1299,9 +1370,11 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
     const r = dlg.getBoundingClientRect();
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
-  let pressedOutside = false;
-  settingsDialog.addEventListener("pointerdown", e => { pressedOutside = outside(e, settingsDialog); });
-  settingsDialog.addEventListener("pointerup", e => { if (pressedOutside && outside(e, settingsDialog)) settingsDialog.close(); });
+  for (const dlg of [settingsDialog, addRowsDialog]) {
+    let pressedOutside = false;
+    dlg.addEventListener("pointerdown", e => { pressedOutside = outside(e, dlg); });
+    dlg.addEventListener("pointerup", e => { if (pressedOutside && outside(e, dlg)) dlg.close("cancel"); });
+  }
 }
 
 // ---------- Send / Stop ----------
