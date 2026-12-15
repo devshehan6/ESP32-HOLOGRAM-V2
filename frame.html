@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Frame Editor</title>
+<title>POV Frame Studio • Hologram Studio</title>
 <style>
   :root {
     --bg: #0f1220;
@@ -15,87 +15,109 @@
     --muted: #9aa0b4;
     --danger: #ef4444;
     --border: #2a3050;
+    --px-size: 26px;
+    --px-gap: 3px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; }
+  html, body { min-height: 100%; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: radial-gradient(900px 500px at 50% -10%, #1b2140 0%, var(--bg) 60%);
     color: var(--text);
-    min-height: 100vh;
     padding: 0;
   }
 
-  /* ---------- Fixed top bar ---------- */
+  /* ---------- Sticky top bar ---------- */
   .topbar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
+    position: sticky;
+    top: 0;
     z-index: 20;
-    background: linear-gradient(to bottom, rgba(15,18,32,.98), rgba(15,18,32,.9));
+    background: linear-gradient(to bottom, rgba(15,18,32,.98), rgba(15,18,32,.92));
     border-bottom: 1px solid var(--border);
-    padding: 10px 12px calc(10px + env(safe-area-inset-top));
+    padding: 10px 12px;
     backdrop-filter: blur(8px);
   }
   .topbar-inner {
-    max-width: 1100px; margin: 0 auto;
+    max-width: 1140px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .topbar-row {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
   }
-  .topbar label { font-size: .78rem; color: var(--muted); }
-  .topbar input[type="number"] {
-    width: 90px;
-    padding: 7px 9px;
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .nav a {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    text-decoration: none;
+    font-size: .75rem;
+    font-weight: 600;
+    transition: border-color .15s, color .15s;
+  }
+  .nav a:hover { color: var(--text); border-color: var(--accent); }
+  .nav a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .topbar label { font-size: .76rem; color: var(--muted); }
+  .topbar input[type="number"],
+  .inline-input {
+    width: 78px;
+    padding: 6px 8px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 8px;
     color: var(--text);
     font-family: ui-monospace, monospace;
-    font-size: .88rem;
+    font-size: .84rem;
   }
   .topbar select {
-    padding: 7px 8px;
+    padding: 6px 7px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 8px;
     color: var(--text);
-    font-size: .82rem;
+    font-size: .8rem;
   }
-  .topbar .spacer { flex: 1; }
+  .spacer { flex: 1; }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 7px 12px;
+    gap: 7px;
+    padding: 6px 11px;
     border-radius: 999px;
     background: var(--card);
     border: 1px solid var(--border);
-    font-size: .78rem;
+    font-size: .76rem;
     user-select: none;
   }
   .bulb {
-    width: 11px; height: 11px;
+    width: 10px; height: 10px;
     border-radius: 50%;
     background: #555;
     transition: background .2s, box-shadow .2s;
   }
-  .bulb.online {
-    background: var(--accent-2);
-    box-shadow: 0 0 10px 2px rgba(34,197,94,.55);
-  }
-  .bulb.offline {
-    background: var(--danger);
-    box-shadow: 0 0 10px 2px rgba(239,68,68,.45);
-  }
+  .bulb.online { background: var(--accent-2); box-shadow: 0 0 10px 2px rgba(34,197,94,.55); }
+  .bulb.offline { background: var(--danger); box-shadow: 0 0 10px 2px rgba(239,68,68,.45); }
 
   /* ---------- Content ---------- */
   .wrap {
-    max-width: 1100px;
+    max-width: 1140px;
     margin: 0 auto;
-    padding: 110px 12px 210px;
+    padding: 14px 12px 175px;
   }
 
   .frame-title {
@@ -106,121 +128,271 @@
     margin-bottom: 10px;
     flex-wrap: wrap;
   }
-  .frame-title h2 { margin: 0; font-size: 1rem; }
-  .frame-title .meta { font-size: .75rem; color: var(--muted); }
-
-  .lines {
+  .frame-title h2 { margin: 0; font-size: 1.05rem; }
+  .frame-title .meta {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: .78rem;
+    color: var(--muted);
   }
+  .meta-btn {
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: #b9c2ff;
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .meta-btn:hover { border-color: var(--accent); }
 
-  .line-card {
+  /* ---------- Text generator card ---------- */
+  .tool-card {
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
   }
-
-  .line-head {
+  .tool-card summary {
+    cursor: pointer;
+    font-size: .86rem;
+    font-weight: 600;
+    color: var(--text);
+    user-select: none;
+    list-style: none;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
   }
-  .line-head .idx {
+  .tool-card summary::-webkit-details-marker { display: none; }
+  .tool-card summary .sub { font-size: .74rem; color: var(--muted); font-weight: 400; }
+  .text-body {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .text-body textarea {
+    width: 100%;
+    min-height: 58px;
+    padding: 9px 11px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: .88rem;
+    resize: vertical;
+  }
+  .text-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: .76rem;
+    color: var(--muted);
+  }
+  .text-controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .text-controls input[type="number"],
+  .text-controls select {
+    padding: 5px 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
     font-size: .8rem;
+  }
+  .text-controls input[type="number"] {
+    width: 58px;
+    font-family: ui-monospace, monospace;
+  }
+  .text-fit {
+    font-size: .74rem;
     color: var(--muted);
     font-family: ui-monospace, monospace;
   }
-  .line-head .acts { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip {
-    padding: 5px 9px;
-    border-radius: 8px;
+  .text-fit.warn { color: #fbbf24; }
+
+  /* ---------- Row / Line count toolbar ---------- */
+  .matrix-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: .76rem;
+    color: var(--muted);
+  }
+  .bar-group input[type="number"] {
+    width: 64px;
+    padding: 5px 7px;
     background: var(--card);
     border: 1px solid var(--border);
-    color: var(--muted);
-    font-size: .72rem;
+    border-radius: 7px;
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: .8rem;
+  }
+
+  .chip {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: .74rem;
+    font-weight: 600;
     cursor: pointer;
     user-select: none;
+    transition: border-color .15s, filter .15s;
   }
-  .chip:active { color: var(--text); }
+  .chip:hover { border-color: var(--accent); }
+  .chip.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .chip.danger {
     background: #3a1f24;
     border-color: #5b2a33;
     color: #ff9aa6;
   }
 
-  .strip-scroll {
+  /* ---------- Compact square-pixel matrix ---------- */
+  .matrix-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .matrix-scroll {
     overflow-x: auto;
     overflow-y: hidden;
-    padding-bottom: 6px;
+    padding-bottom: 4px;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
-  .strip-scroll::-webkit-scrollbar { height: 6px; }
-  .strip-scroll::-webkit-scrollbar-thumb { background: #2a3050; border-radius: 999px; }
+  .matrix-scroll::-webkit-scrollbar { height: 6px; }
+  .matrix-scroll::-webkit-scrollbar-thumb { background: #2a3050; border-radius: 999px; }
+
+  .lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--px-gap);
+    width: max-content;
+  }
+
+  .col-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+  .col-header .row-idx-spacer {
+    width: 34px;
+    flex: 0 0 34px;
+  }
+  .col-nums {
+    display: flex;
+    gap: var(--px-gap);
+  }
+  .col-nums span {
+    width: var(--px-size);
+    flex: 0 0 var(--px-size);
+    text-align: center;
+    font-size: .62rem;
+    font-family: ui-monospace, monospace;
+    color: var(--muted);
+  }
+
+  .line-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .row-idx {
+    width: 34px;
+    flex: 0 0 34px;
+    text-align: right;
+    padding-right: 4px;
+    font-size: .68rem;
+    color: var(--muted);
+    font-family: ui-monospace, monospace;
+    user-select: none;
+  }
 
   .strip {
     display: flex;
-    gap: 4px;
-    width: max-content;
-    padding: 2px;
+    gap: var(--px-gap);
   }
 
   .bit {
-    flex: 0 0 auto;
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
+    flex: 0 0 var(--px-size);
+    width: var(--px-size);
+    height: var(--px-size);
+    border-radius: 5px;
     background: var(--card);
     border: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    font-size: .62rem;
-    color: var(--muted);
+    padding: 0;
     cursor: pointer;
     user-select: none;
-    transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
-  }
-  .bit .dot {
-    width: 10px; height: 10px;
-    border-radius: 50%;
-    background: #333852;
-    transition: background .15s, box-shadow .15s;
-  }
-  .bit .n {
-    font-family: ui-monospace, monospace;
-    font-size: .58rem;
-    opacity: .8;
+    transition: background .12s, border-color .12s, box-shadow .12s, transform .08s;
   }
   .bit.on {
-    background: linear-gradient(180deg, #23c55e, #17964a);
-    color: #fff;
-    border-color: #23c55e;
-    box-shadow: 0 4px 12px rgba(34,197,94,.35);
+    background: linear-gradient(180deg, #24d164, #17964a);
+    border-color: #2ee070;
+    box-shadow: 0 0 8px rgba(34,197,94,.42);
   }
-  .bit.on .dot {
-    background: #fff;
-    box-shadow: 0 0 6px rgba(255,255,255,.9);
-  }
-  .bit:active { transform: scale(.95); }
+  .bit:active { transform: scale(.92); }
 
-  .line-actions {
-    margin-top: 12px;
+  .row-acts {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 3px;
+    margin-left: 4px;
+  }
+  .mini-act {
+    height: var(--px-size);
+    padding: 0 7px;
+    border-radius: 5px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .65rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mini-act:hover { color: var(--text); border-color: var(--accent); }
+  .mini-act.danger {
+    background: #3a1f24;
+    border-color: #5b2a33;
+    color: #ff9aa6;
+  }
+
+  .matrix-bottom-bar {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
   .empty {
     text-align: center;
-    padding: 40px 10px;
+    padding: 32px 10px;
     color: var(--muted);
     font-size: .9rem;
   }
@@ -230,16 +402,17 @@
     position: fixed;
     left: 0; right: 0; bottom: 0;
     z-index: 20;
-    background: linear-gradient(to top, rgba(15,18,32,.99), rgba(15,18,32,.9));
+    background: linear-gradient(to top, rgba(15,18,32,.99), rgba(15,18,32,.92));
     border-top: 1px solid var(--border);
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     backdrop-filter: blur(8px);
   }
   .bottombar-inner {
-    max-width: 1100px; margin: 0 auto;
+    max-width: 1140px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
   }
   .pager {
     display: flex;
@@ -249,14 +422,14 @@
     flex-wrap: wrap;
   }
   .pager button {
-    min-width: 34px;
-    height: 34px;
+    min-width: 32px;
+    height: 32px;
     padding: 0 8px;
     border-radius: 8px;
     background: var(--card);
     border: 1px solid var(--border);
     color: var(--text);
-    font-size: .82rem;
+    font-size: .8rem;
     cursor: pointer;
   }
   .pager button.active {
@@ -274,12 +447,12 @@
     justify-content: center;
   }
   .btn {
-    padding: 9px 12px;
+    padding: 8px 11px;
     border-radius: 9px;
     border: 1px solid var(--border);
     background: var(--card);
     color: var(--text);
-    font-size: .8rem;
+    font-size: .78rem;
     font-weight: 600;
     cursor: pointer;
     transition: filter .15s;
@@ -292,7 +465,7 @@
 
   .status {
     text-align: center;
-    font-size: .76rem;
+    font-size: .75rem;
     color: var(--muted);
     min-height: 1.1em;
   }
@@ -300,32 +473,113 @@
   .status.err { color: var(--danger); }
 
   input[type="file"] { display: none; }
+
+  /* ---------- Settings native <dialog> ---------- */
+  dialog {
+    width: min(440px, calc(100vw - 24px));
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 24px 64px rgba(0,0,0,.6);
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: rgba(6, 8, 16, .72);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .dlg-head h1 {
+    margin: 0;
+    font-size: 1.08rem;
+  }
+  .dlg-field {
+    margin-bottom: 14px;
+  }
+  .dlg-field label {
+    display: block;
+    font-size: .8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .dlg-field input {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: .9rem;
+  }
+  .presets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .dlg-note {
+    font-size: .74rem;
+    color: var(--muted);
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+  .dlg-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
 </style>
 </head>
 <body>
 
-  <!-- Fixed top: frame delay + start delay + online bulb -->
+  <!-- Sticky top bar -->
   <div class="topbar">
     <div class="topbar-inner">
-      <label for="delayInput">Frame&nbsp;Delay</label>
-      <input id="delayInput" type="number" min="0" step="any" value="100" />
-      <select id="delayUnit">
-        <option value="ms" selected>ms</option>
-        <option value="s">s</option>
-      </select>
+      <div class="topbar-row">
+        <nav class="nav" aria-label="Primary navigation">
+          <a href="index.html">🏠 Home</a>
+          <a href="connect.html">📡 Connect</a>
+          <a href="test.html">💡 LED Tester</a>
+          <a href="frame.html" class="active">🎞️ Frame Studio</a>
+        </nav>
 
-      <label for="startDelayInput" style="margin-left:6px;">Start&nbsp;Delay</label>
-      <input id="startDelayInput" type="number" min="0" step="any" value="0" />
-      <select id="startDelayUnit">
-        <option value="ms" selected>ms</option>
-        <option value="s">s</option>
-      </select>
+        <span class="spacer"></span>
 
-      <span class="spacer"></span>
+        <button type="button" class="chip" id="settingsBtn">⚙️ Settings</button>
 
-      <div class="status-pill" id="onlinePill" title="ESP32 online status">
-        <span class="bulb" id="bulb"></span>
-        <span id="onlineText">Checking…</span>
+        <div class="status-pill" id="onlinePill" title="ESP32 online status">
+          <span class="bulb" id="bulb"></span>
+          <span id="onlineText">Checking…</span>
+        </div>
+      </div>
+
+      <div class="topbar-row">
+        <label for="delayInput">Frame&nbsp;Delay</label>
+        <input id="delayInput" type="number" min="0" step="any" value="100" />
+        <select id="delayUnit">
+          <option value="ms" selected>ms</option>
+          <option value="s">s</option>
+        </select>
+
+        <label for="startDelayInput" style="margin-left:6px;">Start&nbsp;Delay</label>
+        <input id="startDelayInput" type="number" min="0" step="any" value="0" />
+        <select id="startDelayUnit">
+          <option value="ms" selected>ms</option>
+          <option value="s">s</option>
+        </select>
       </div>
     </div>
   </div>
@@ -334,34 +588,90 @@
     <div class="frame-title">
       <h2 id="frameTitle">Frame 1</h2>
       <div class="meta">
-        LEDs: <b id="ledCountOut">0</b> •
-        Lines: <b id="lineCountOut">0</b> •
-        Frames: <b id="frameCountOut">0</b>
+        <span>Pixels: <b id="ledCountOut">0</b></span>
+        <span>Lines: <b id="lineCountOut">0</b></span>
+        <span>Frames: <b id="frameCountOut">0</b></span>
+        <button type="button" class="meta-btn" id="openPixelsBtn">Edit Pixels</button>
       </div>
     </div>
 
-    <div class="lines" id="linesContainer"></div>
+    <!-- Text adding panel (7px font from font7px.js) -->
+    <details class="tool-card" open>
+      <summary>
+        <span>🔤 Add Text Pattern (7px Height)</span>
+        <span class="sub">Uses font7px.js • Enter = next line • Skips out-of-bounds</span>
+      </summary>
+      <div class="text-body">
+        <textarea id="textInput" placeholder="Type text here...&#10;Press Enter for a lower line"></textarea>
+        <div class="text-controls">
+          <label>Direction
+            <select id="textDirection">
+              <option value="ltr">Left → Right (Horizontal)</option>
+              <option value="rtl">Right → Left (Horizontal)</option>
+              <option value="ttb">Top → Bottom (Vertical 90°)</option>
+              <option value="btt">Bottom → Top (Vertical 90°)</option>
+            </select>
+          </label>
+          <label>Start Row <input id="textStartRow" type="number" min="1" value="1" /></label>
+          <label>Start Col <input id="textStartCol" type="number" min="1" value="1" /></label>
+          <label>Char Gap <input id="textCharGap" type="number" min="0" max="5" value="1" /></label>
+          <label><input id="textFlipH" type="checkbox" /> Flip H</label>
+          <label><input id="textFlipV" type="checkbox" /> Flip V</label>
+          <label><input id="textClearFirst" type="checkbox" checked /> Clear frame first</label>
+          <button type="button" class="chip primary" id="applyTextBtn">Add Text to Frame</button>
+        </div>
+        <div class="text-fit" id="textFitInfo"></div>
+      </div>
+    </details>
 
-    <div class="line-actions">
-      <button class="chip" id="addLineBtn">+ Add Line</button>
+    <!-- Top row & line count controls -->
+    <div class="matrix-bar">
+      <div class="bar-group">
+        <button type="button" class="chip" id="addRowTopBtn">+ Add Row Top</button>
+      </div>
+
+      <div class="bar-group">
+        <label for="addLinesCount">Add</label>
+        <input id="addLinesCount" type="number" min="1" max="200" value="1" />
+        <button type="button" class="chip" id="addCountTopBtn">+ Top</button>
+        <button type="button" class="chip" id="addCountBottomBtn">+ Bottom</button>
+      </div>
+
+      <div class="bar-group">
+        <label for="totalLinesInput">Line Count</label>
+        <input id="totalLinesInput" type="number" min="1" max="200" value="1" />
+        <button type="button" class="chip" id="setLinesBtn">Set</button>
+      </div>
+    </div>
+
+    <!-- Compact square-pixel matrix -->
+    <div class="matrix-card">
+      <div class="matrix-scroll" id="matrixScroll">
+        <div class="lines" id="linesContainer"></div>
+      </div>
+    </div>
+
+    <!-- Bottom row add -->
+    <div class="matrix-bottom-bar">
+      <button type="button" class="chip" id="addRowBottomBtn">+ Add Row Bottom</button>
     </div>
   </div>
 
-  <!-- Fixed bottom -->
+  <!-- Fixed bottom bar -->
   <div class="bottombar">
     <div class="bottombar-inner">
       <div class="pager" id="pager"></div>
 
       <div class="actions">
-        <button class="btn primary" id="sendBtn">Send</button>
-        <button class="btn danger"  id="stopBtn">Stop</button>
-        <button class="btn" id="exportBtn">Export</button>
-        <button class="btn" id="importBtn">Import</button>
-        <button class="btn" id="addFrameBtn">Add Frame</button>
-        <button class="btn" id="addFrameOldBtn">Add Frame + Old Data</button>
-        <button class="btn" id="removeFrameBtn">Remove Frame</button>
-        <button class="btn" id="cleanFrameBtn">Clean Frame</button>
-        <button class="btn danger" id="deleteAllBtn">Delete All Frames</button>
+        <button type="button" class="btn primary" id="sendBtn">Send</button>
+        <button type="button" class="btn danger"  id="stopBtn">Stop</button>
+        <button type="button" class="btn" id="exportBtn">Export</button>
+        <button type="button" class="btn" id="importBtn">Import</button>
+        <button type="button" class="btn" id="addFrameBtn">Add Frame</button>
+        <button type="button" class="btn" id="addFrameOldBtn">Add Frame + Old Data</button>
+        <button type="button" class="btn" id="removeFrameBtn">Remove Frame</button>
+        <button type="button" class="btn" id="cleanFrameBtn">Clean Frame</button>
+        <button type="button" class="btn danger" id="deleteAllBtn">Delete All Frames</button>
       </div>
 
       <div class="status" id="status"></div>
@@ -370,68 +680,121 @@
 
   <input type="file" id="fileInput" accept="application/json,.json" />
 
+  <!-- Settings Dialog -->
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle" closedby="any">
+    <div class="dlg-head">
+      <h1 id="settingsTitle">Studio Settings</h1>
+      <button type="button" class="chip" id="closeSettingsBtn" aria-label="Close settings">✕</button>
+    </div>
+    <form method="dialog" id="settingsForm">
+      <div class="dlg-field">
+        <label for="pixelCountInput">Pixel Count (LEDs per row)</label>
+        <input id="pixelCountInput" type="number" min="1" max="128" required autofocus />
+        <div class="presets">
+          <button type="button" class="chip preset-btn" data-leds="8">8 px</button>
+          <button type="button" class="chip preset-btn" data-leds="16">16 px</button>
+          <button type="button" class="chip preset-btn" data-leds="24">24 px</button>
+          <button type="button" class="chip preset-btn" data-leds="32">32 px</button>
+        </div>
+        <div class="dlg-note">Changing pixel count resizes all frames while keeping existing pixels that fit.</div>
+      </div>
+
+      <div class="dlg-field">
+        <label for="textGapInput">Text Multi-Line Gap (blank rows between Enter lines)</label>
+        <input id="textGapInput" type="number" min="0" max="10" required />
+      </div>
+
+      <div class="dlg-field">
+        <label for="settingsIpInput">ESP32 Device IP</label>
+        <input id="settingsIpInput" type="text" placeholder="e.g. 192.168.1.42" autocomplete="off" />
+      </div>
+
+      <div class="dlg-actions">
+        <button type="button" class="btn" id="cancelSettingsBtn">Cancel</button>
+        <button type="submit" class="btn primary" value="save">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+<script src="font7px.js"></script>
 <script>
 // ---------- Keys ----------
-const IP_KEY       = "shiftReg_deviceIP";
-const LED_KEY      = "shiftReg_ledCount";
-const DB_KEY       = "shiftReg_frameDB";
+const IP_KEY  = "shiftReg_deviceIP";
+const LED_KEY = "shiftReg_ledCount";
+const DB_KEY  = "shiftReg_frameDB";
 
 // ---------- State ----------
-let ledCount = 0;
+let ledCount = 8;
 let delayValue = 100;
 let delayUnit = "ms";
 let startDelayValue = 0;
 let startDelayUnit = "ms";
+let textLineGap = 1;
+let textDirection = "ltr";
+let textFlipH = false;
+let textFlipV = false;
 let frames = [];
 let currentFrame = 0;
-
-const ip = localStorage.getItem(IP_KEY) || "";
+let ip = localStorage.getItem(IP_KEY) || "";
 
 // ---------- DOM ----------
-const delayInput   = document.getElementById("delayInput");
-const delayUnitEl  = document.getElementById("delayUnit");
+const delayInput       = document.getElementById("delayInput");
+const delayUnitEl      = document.getElementById("delayUnit");
 const startDelayInput  = document.getElementById("startDelayInput");
 const startDelayUnitEl = document.getElementById("startDelayUnit");
-const linesBox     = document.getElementById("linesContainer");
-const frameTitle   = document.getElementById("frameTitle");
-const ledCountOut  = document.getElementById("ledCountOut");
-const lineCountOut = document.getElementById("lineCountOut");
-const frameCountOut= document.getElementById("frameCountOut");
-const pager        = document.getElementById("pager");
-const statusEl     = document.getElementById("status");
-const fileInput    = document.getElementById("fileInput");
-const bulb         = document.getElementById("bulb");
-const onlineText   = document.getElementById("onlineText");
+const linesBox         = document.getElementById("linesContainer");
+const frameTitle       = document.getElementById("frameTitle");
+const ledCountOut      = document.getElementById("ledCountOut");
+const lineCountOut     = document.getElementById("lineCountOut");
+const frameCountOut    = document.getElementById("frameCountOut");
+const totalLinesInput  = document.getElementById("totalLinesInput");
+const addLinesCount    = document.getElementById("addLinesCount");
+const pager            = document.getElementById("pager");
+const statusEl         = document.getElementById("status");
+const fileInput        = document.getElementById("fileInput");
+const bulb             = document.getElementById("bulb");
+const onlineText       = document.getElementById("onlineText");
+
+// Text UI
+const textInput        = document.getElementById("textInput");
+const textDirectionEl  = document.getElementById("textDirection");
+const textStartRow     = document.getElementById("textStartRow");
+const textStartCol     = document.getElementById("textStartCol");
+const textCharGap      = document.getElementById("textCharGap");
+const textFlipHEl      = document.getElementById("textFlipH");
+const textFlipVEl      = document.getElementById("textFlipV");
+const textClearFirst   = document.getElementById("textClearFirst");
+const textFitInfo      = document.getElementById("textFitInfo");
+
+// Settings dialog UI
+const settingsDialog   = document.getElementById("settingsDialog");
+const settingsForm     = document.getElementById("settingsForm");
+const pixelCountInput  = document.getElementById("pixelCountInput");
+const textGapInput     = document.getElementById("textGapInput");
+const settingsIpInput  = document.getElementById("settingsIpInput");
 
 function setStatus(msg, cls = "") {
   statusEl.textContent = msg;
   statusEl.className = "status " + cls;
 }
 
-// ---------- LED count ----------
-function getLedCount() {
-  const params = new URLSearchParams(location.search);
-  const url = parseInt(params.get("leds") || "", 10);
-  if (!isNaN(url) && url > 0) return url;
-
-  const saved = parseInt(localStorage.getItem(LED_KEY) || "", 10);
-  if (!isNaN(saved) && saved > 0) return saved;
-
-  return 8;
-}
-
 // ---------- Persistence ----------
 function saveDB() {
   const db = {
-    delayValue: delayValue,
-    delayUnit: delayUnit,
-    startDelayValue: startDelayValue,
-    startDelayUnit: startDelayUnit,
-    ledCount: ledCount,
-    currentFrame: currentFrame,
-    frames: frames
+    delayValue,
+    delayUnit,
+    startDelayValue,
+    startDelayUnit,
+    textLineGap,
+    textDirection,
+    textFlipH,
+    textFlipV,
+    ledCount,
+    currentFrame,
+    frames
   };
   localStorage.setItem(DB_KEY, JSON.stringify(db));
+  localStorage.setItem(LED_KEY, String(ledCount));
 }
 
 function loadDB() {
@@ -440,18 +803,46 @@ function loadDB() {
   try { return JSON.parse(raw); } catch { return null; }
 }
 
-// ---------- Helpers ----------
-function newLine() { return new Array(ledCount).fill(0); }
-function newFrame() { return [ newLine() ]; }
+function resolveInitialLedCount(db) {
+  const params = new URLSearchParams(location.search);
+  const urlVal = parseInt(params.get("leds") || "", 10);
+  if (!isNaN(urlVal) && urlVal > 0) return urlVal;
 
-function setFrameTitle() {
-  frameTitle.textContent = `Frame ${currentFrame + 1}`;
-  frameCountOut.textContent = frames.length;
-  lineCountOut.textContent = frames[currentFrame] ? frames[currentFrame].length : 0;
-  ledCountOut.textContent = ledCount;
+  const saved = parseInt(localStorage.getItem(LED_KEY) || "", 10);
+  if (!isNaN(saved) && saved > 0) return saved;
+
+  if (db && typeof db.ledCount === "number" && db.ledCount > 0) return db.ledCount;
+  return 8;
 }
 
-// ---------- Render ----------
+// ---------- Helpers ----------
+function newLine(len = ledCount) { return new Array(len).fill(0); }
+function newFrame(rows = 1) {
+  const out = [];
+  for (let i = 0; i < rows; i++) out.push(newLine());
+  return out;
+}
+function resizeLine(line, newLen) {
+  const out = new Array(newLen).fill(0);
+  const limit = Math.min(line.length, newLen);
+  for (let i = 0; i < limit; i++) out[i] = line[i] ? 1 : 0;
+  return out;
+}
+function resizeAllFrames(newLen) {
+  ledCount = newLen;
+  frames = frames.map(frame => frame.map(line => resizeLine(line, newLen)));
+}
+
+function setFrameTitle() {
+  const count = frames[currentFrame] ? frames[currentFrame].length : 0;
+  frameTitle.textContent = `Frame ${currentFrame + 1}`;
+  frameCountOut.textContent = frames.length;
+  lineCountOut.textContent = count;
+  ledCountOut.textContent = ledCount;
+  totalLinesInput.value = count || 1;
+}
+
+// ---------- Render Matrix ----------
 function render() {
   linesBox.innerHTML = "";
 
@@ -459,72 +850,122 @@ function render() {
     linesBox.innerHTML = '<div class="empty">No frames. Click "Add Frame".</div>';
     setFrameTitle();
     renderPager();
+    updateTextFitPreview();
     return;
   }
 
   const frame = frames[currentFrame];
 
+  // Column index header so square pixel cells stay cleanly aligned
+  const colHeader = document.createElement("div");
+  colHeader.className = "col-header";
+  const idxSpacer = document.createElement("span");
+  idxSpacer.className = "row-idx-spacer";
+  colHeader.appendChild(idxSpacer);
+
+  const colNums = document.createElement("div");
+  colNums.className = "col-nums";
+  for (let c = 0; c < ledCount; c++) {
+    const s = document.createElement("span");
+    s.textContent = String(c + 1);
+    colNums.appendChild(s);
+  }
+  colHeader.appendChild(colNums);
+  linesBox.appendChild(colHeader);
+
   frame.forEach((line, li) => {
-    const card = document.createElement("div");
-    card.className = "line-card";
+    const row = document.createElement("div");
+    row.className = "line-row";
 
-    const head = document.createElement("div");
-    head.className = "line-head";
-    head.innerHTML = `
-      <span class="idx">L${li + 1}</span>
-      <span class="acts">
-        <span class="chip" data-act="on">All On</span>
-        <span class="chip" data-act="off">All Off</span>
-        <span class="chip" data-act="add">Add Line</span>
-        <span class="chip danger" data-act="del">Delete</span>
-      </span>
-    `;
-    card.appendChild(head);
-
-    const scroll = document.createElement("div");
-    scroll.className = "strip-scroll";
+    const idx = document.createElement("span");
+    idx.className = "row-idx";
+    idx.textContent = `L${li + 1}`;
+    row.appendChild(idx);
 
     const strip = document.createElement("div");
     strip.className = "strip";
 
     line.forEach((v, bi) => {
-      const b = document.createElement("div");
+      const b = document.createElement("button");
+      b.type = "button";
       b.className = "bit" + (v ? " on" : "");
-      b.innerHTML = `<span class="dot"></span><span class="n">${bi + 1}</span>`;
+      b.title = `Row ${li + 1}, Pixel ${bi + 1}`;
+      b.setAttribute("aria-label", `Row ${li + 1}, Pixel ${bi + 1}`);
+      b.setAttribute("aria-pressed", v ? "true" : "false");
       b.addEventListener("click", () => {
         line[bi] = line[bi] ? 0 : 1;
         b.classList.toggle("on", !!line[bi]);
+        b.setAttribute("aria-pressed", line[bi] ? "true" : "false");
         saveDB();
       });
       strip.appendChild(b);
     });
+    row.appendChild(strip);
 
-    scroll.appendChild(strip);
-    card.appendChild(scroll);
+    const acts = document.createElement("div");
+    acts.className = "row-acts";
 
-    head.querySelector('[data-act="on"]').addEventListener("click", () => {
-      for (let i = 0; i < line.length; i++) line[i] = 1;
+    const addAboveBtn = document.createElement("button");
+    addAboveBtn.type = "button";
+    addAboveBtn.className = "mini-act";
+    addAboveBtn.textContent = "+↑";
+    addAboveBtn.title = `Add row above L${li + 1}`;
+    addAboveBtn.addEventListener("click", () => {
+      frame.splice(li, 0, newLine());
       saveDB(); render();
+      setStatus(`Added row above L${li + 1}.`, "ok");
     });
-    head.querySelector('[data-act="off"]').addEventListener("click", () => {
-      for (let i = 0; i < line.length; i++) line[i] = 0;
-      saveDB(); render();
-    });
-    head.querySelector('[data-act="add"]').addEventListener("click", () => {
+
+    const addBelowBtn = document.createElement("button");
+    addBelowBtn.type = "button";
+    addBelowBtn.className = "mini-act";
+    addBelowBtn.textContent = "+↓";
+    addBelowBtn.title = `Add row below L${li + 1}`;
+    addBelowBtn.addEventListener("click", () => {
       frame.splice(li + 1, 0, newLine());
       saveDB(); render();
+      setStatus(`Added row below L${li + 1}.`, "ok");
     });
-    head.querySelector('[data-act="del"]').addEventListener("click", () => {
+
+    const onBtn = document.createElement("button");
+    onBtn.type = "button";
+    onBtn.className = "mini-act";
+    onBtn.textContent = "On";
+    onBtn.title = `Turn all pixels on in L${li + 1}`;
+    onBtn.addEventListener("click", () => {
+      line.fill(1);
+      saveDB(); render();
+    });
+
+    const offBtn = document.createElement("button");
+    offBtn.type = "button";
+    offBtn.className = "mini-act";
+    offBtn.textContent = "Off";
+    offBtn.title = `Turn all pixels off in L${li + 1}`;
+    offBtn.addEventListener("click", () => {
+      line.fill(0);
+      saveDB(); render();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "mini-act danger";
+    delBtn.textContent = "×";
+    delBtn.title = `Delete L${li + 1}`;
+    delBtn.addEventListener("click", () => {
       if (frame.length <= 1) { setStatus("At least one line required.", "err"); return; }
       frame.splice(li, 1);
       saveDB(); render();
     });
 
-    linesBox.appendChild(card);
+    acts.append(addAboveBtn, addBelowBtn, onBtn, offBtn, delBtn);
+    row.appendChild(acts);
+    linesBox.appendChild(row);
   });
 
   setFrameTitle();
   renderPager();
+  updateTextFitPreview();
 }
 
 // ---------- Pagination ----------
@@ -534,6 +975,7 @@ function renderPager() {
 
   const mkBtn = (label, onClick, opts = {}) => {
     const b = document.createElement("button");
+    b.type = "button";
     b.textContent = label;
     if (opts.active) b.classList.add("active");
     if (opts.disabled) b.disabled = true;
@@ -543,11 +985,7 @@ function renderPager() {
 
   mkBtn("<<", () => gotoFrame(0),                { disabled: currentFrame === 0 });
   mkBtn("<",  () => gotoFrame(currentFrame - 1), { disabled: currentFrame === 0 });
-
-  frames.forEach((_, i) => {
-    mkBtn(String(i + 1), () => gotoFrame(i), { active: i === currentFrame });
-  });
-
+  frames.forEach((_, i) => mkBtn(String(i + 1), () => gotoFrame(i), { active: i === currentFrame }));
   mkBtn(">",  () => gotoFrame(currentFrame + 1), { disabled: currentFrame >= frames.length - 1 });
   mkBtn(">>", () => gotoFrame(frames.length - 1), { disabled: currentFrame >= frames.length - 1 });
 }
@@ -559,6 +997,228 @@ function gotoFrame(i) {
   render();
 }
 
+// ---------- Row / Line Count Actions ----------
+function addRowsAt(position, count) {
+  const frame = frames[currentFrame];
+  if (!frame) return;
+  const n = Math.max(1, Math.min(200, parseInt(count, 10) || 1));
+  const newRows = [];
+  for (let i = 0; i < n; i++) newRows.push(newLine());
+
+  if (position === "top") frame.unshift(...newRows);
+  else frame.push(...newRows);
+
+  saveDB();
+  render();
+  setStatus(`Added ${n} row${n === 1 ? "" : "s"} to ${position}.`, "ok");
+}
+
+function setTotalLines(targetCount) {
+  const frame = frames[currentFrame];
+  if (!frame) return;
+  const target = Math.max(1, Math.min(200, parseInt(targetCount, 10) || 1));
+
+  if (target === frame.length) return;
+  if (target > frame.length) {
+    const diff = target - frame.length;
+    for (let i = 0; i < diff; i++) frame.push(newLine());
+  } else {
+    const removedHaveOn = frame.slice(target).some(line => line.some(v => v === 1));
+    if (removedHaveOn && !confirm(`Trim frame from ${frame.length} to ${target} lines? Bottom pixels will be removed.`)) {
+      totalLinesInput.value = frame.length;
+      return;
+    }
+    frame.length = target;
+  }
+  saveDB();
+  render();
+  setStatus(`Line count set to ${target}.`, "ok");
+}
+
+document.getElementById("addRowTopBtn").addEventListener("click", () => addRowsAt("top", 1));
+document.getElementById("addRowBottomBtn").addEventListener("click", () => addRowsAt("bottom", 1));
+document.getElementById("addCountTopBtn").addEventListener("click", () => addRowsAt("top", addLinesCount.value));
+document.getElementById("addCountBottomBtn").addEventListener("click", () => addRowsAt("bottom", addLinesCount.value));
+document.getElementById("setLinesBtn").addEventListener("click", () => setTotalLines(totalLinesInput.value));
+totalLinesInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); setTotalLines(totalLinesInput.value); }
+});
+
+// ---------- 7px Text Pattern Renderer ----------
+const GLYPH_HEIGHT = 7;
+
+function getGlyph(ch) {
+  const map = window.FONT_7PX || {};
+  if (Object.prototype.hasOwnProperty.call(map, ch)) return map[ch];
+  const up = ch.toUpperCase();
+  if (Object.prototype.hasOwnProperty.call(map, up)) return map[up];
+  return map[" "] || ["000", "000", "000", "000", "000", "000", "000"];
+}
+
+function buildTextLineBitmap(textLine, charGap) {
+  let totalW = 0;
+  const glyphs = [];
+  for (let i = 0; i < textLine.length; i++) {
+    const g = getGlyph(textLine[i]);
+    const gw = g[0] ? g[0].length : 0;
+    glyphs.push({ g, gw });
+    totalW += gw + (i < textLine.length - 1 ? charGap : 0);
+  }
+  const rows = Array.from({ length: GLYPH_HEIGHT }, () => new Array(totalW).fill(0));
+  let curX = 0;
+  for (let gi = 0; gi < glyphs.length; gi++) {
+    const { g, gw } = glyphs[gi];
+    for (let y = 0; y < GLYPH_HEIGHT; y++) {
+      const rowStr = g[y] || "";
+      for (let x = 0; x < gw; x++) {
+        if (rowStr[x] === "1") rows[y][curX + x] = 1;
+      }
+    }
+    curX += gw + charGap;
+  }
+  return { rows, width: totalW };
+}
+
+function collectTextPoints(rawText, charGap, startR, startC, dir, flipH, flipV, rowCount, colCount) {
+  const textLines = rawText.split(/\r?\n/);
+  const bitmaps = textLines.map(tl => buildTextLineBitmap(tl, charGap));
+  const maxW = bitmaps.reduce((m, b) => Math.max(m, b.width), 0);
+  const bandSpan = textLines.length * GLYPH_HEIGHT + Math.max(0, textLines.length - 1) * textLineGap;
+
+  const points = [];
+  let totalOn = 0;
+  let skippedOn = 0;
+
+  bitmaps.forEach((bm, lineIdx) => {
+    const bandOffset = lineIdx * (GLYPH_HEIGHT + textLineGap);
+    for (let rawY = 0; rawY < GLYPH_HEIGHT; rawY++) {
+      const y = flipV ? (GLYPH_HEIGHT - 1 - rawY) : rawY;
+      for (let rawX = 0; rawX < bm.width; rawX++) {
+        if (!bm.rows[rawY][rawX]) continue;
+        const x = flipH ? (bm.width - 1 - rawX) : rawX;
+        let targetRow, targetCol;
+
+        if (dir === "rtl") {
+          targetRow = startR + bandOffset + y;
+          targetCol = (colCount - 1 - startC) - x;
+        } else if (dir === "ttb") {
+          targetRow = startR + x;
+          targetCol = (colCount - 1 - startC) - bandOffset - y;
+        } else if (dir === "btt") {
+          targetRow = (rowCount - 1 - startR) - x;
+          targetCol = startC + bandOffset + y;
+        } else {
+          targetRow = startR + bandOffset + y;
+          targetCol = startC + x;
+        }
+
+        totalOn++;
+        if (targetRow < 0 || targetRow >= rowCount || targetCol < 0 || targetCol >= colCount) {
+          skippedOn++;
+        } else {
+          points.push([targetRow, targetCol]);
+        }
+      }
+    }
+  });
+
+  const isVertical = (dir === "ttb" || dir === "btt");
+  return {
+    lineCount: textLines.length,
+    reqRows: isVertical ? maxW : bandSpan,
+    reqCols: isVertical ? bandSpan : maxW,
+    totalOn,
+    skippedOn,
+    points
+  };
+}
+
+function getTextOptions() {
+  return {
+    dir: textDirectionEl.value || "ltr",
+    startR: Math.max(1, parseInt(textStartRow.value || "1", 10) || 1) - 1,
+    startC: Math.max(1, parseInt(textStartCol.value || "1", 10) || 1) - 1,
+    charGap: Math.max(0, parseInt(textCharGap.value || "1", 10) || 0),
+    flipH: textFlipHEl.checked,
+    flipV: textFlipVEl.checked
+  };
+}
+
+function updateTextFitPreview() {
+  const frame = frames[currentFrame];
+  const raw = textInput.value;
+  if (!raw) {
+    textFitInfo.textContent = `Frame has ${frame ? frame.length : 0} row(s) × ${ledCount} pixel(s). Each text line uses 7px height.`;
+    textFitInfo.className = "text-fit";
+    return;
+  }
+
+  const availRows = frame ? frame.length : 0;
+  const opts = getTextOptions();
+  const info = collectTextPoints(raw, opts.charGap, opts.startR, opts.startC, opts.dir, opts.flipH, opts.flipV, availRows, ledCount);
+
+  if (info.skippedOn > 0) {
+    textFitInfo.textContent = `${info.lineCount} line(s) • Needs ${info.reqRows}×${info.reqCols} • Frame ${availRows}×${ledCount} (${info.skippedOn} px out of bounds — will skip)`;
+    textFitInfo.className = "text-fit warn";
+  } else {
+    textFitInfo.textContent = `${info.lineCount} line(s) • Needs ${info.reqRows}×${info.reqCols} • Fits inside ${availRows}×${ledCount}`;
+    textFitInfo.className = "text-fit";
+  }
+}
+
+function applyTextToFrame() {
+  const frame = frames[currentFrame];
+  if (!frame) { setStatus("No frame selected.", "err"); return; }
+
+  const raw = textInput.value;
+  if (!raw) { setStatus("Enter text first.", "err"); return; }
+
+  if (!window.FONT_7PX) {
+    setStatus("font7px.js not loaded.", "err");
+    return;
+  }
+
+  const opts = getTextOptions();
+  if (textClearFirst.checked) {
+    frame.forEach(line => line.fill(0));
+  }
+
+  const res = collectTextPoints(raw, opts.charGap, opts.startR, opts.startC, opts.dir, opts.flipH, opts.flipV, frame.length, ledCount);
+  for (const [r, c] of res.points) {
+    frame[r][c] = 1;
+  }
+
+  saveDB();
+  render();
+
+  if (res.skippedOn > 0) {
+    setStatus(`Text added (${res.points.length} px drawn, ${res.skippedOn} out-of-bounds px skipped).`, "ok");
+  } else {
+    setStatus(`Text added to Frame ${currentFrame + 1}.`, "ok");
+  }
+}
+
+document.getElementById("applyTextBtn").addEventListener("click", applyTextToFrame);
+textInput.addEventListener("input", updateTextFitPreview);
+textDirectionEl.addEventListener("change", () => {
+  textDirection = textDirectionEl.value;
+  saveDB();
+  updateTextFitPreview();
+});
+textFlipHEl.addEventListener("change", () => {
+  textFlipH = textFlipHEl.checked;
+  saveDB();
+  updateTextFitPreview();
+});
+textFlipVEl.addEventListener("change", () => {
+  textFlipV = textFlipVEl.checked;
+  saveDB();
+  updateTextFitPreview();
+});
+textStartRow.addEventListener("input", updateTextFitPreview);
+textStartCol.addEventListener("input", updateTextFitPreview);
+textCharGap.addEventListener("input", updateTextFitPreview);
+
 // ---------- Delay inputs ----------
 delayInput.addEventListener("input", () => {
   const v = parseFloat(delayInput.value);
@@ -569,7 +1229,6 @@ delayUnitEl.addEventListener("change", () => {
   delayUnit = delayUnitEl.value;
   saveDB();
 });
-
 startDelayInput.addEventListener("input", () => {
   const v = parseFloat(startDelayInput.value);
   startDelayValue = isNaN(v) || v < 0 ? 0 : v;
@@ -581,17 +1240,73 @@ startDelayUnitEl.addEventListener("change", () => {
 });
 
 function delayInMs() {
-  if (delayUnit === "s") return Math.round(delayValue * 1000);
-  return Math.round(delayValue);
+  return delayUnit === "s" ? Math.round(delayValue * 1000) : Math.round(delayValue);
 }
 function startDelayInMs() {
-  if (startDelayUnit === "s") return Math.round(startDelayValue * 1000);
-  return Math.round(startDelayValue);
+  return startDelayUnit === "s" ? Math.round(startDelayValue * 1000) : Math.round(startDelayValue);
 }
 
-// ---------- Send ----------
+// ---------- Settings Dialog ----------
+function openSettings() {
+  pixelCountInput.value = ledCount;
+  textGapInput.value = textLineGap;
+  settingsIpInput.value = ip;
+  settingsDialog.showModal();
+}
+
+document.getElementById("settingsBtn").addEventListener("click", openSettings);
+document.getElementById("openPixelsBtn").addEventListener("click", openSettings);
+document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsDialog.close("cancel"));
+document.getElementById("cancelSettingsBtn").addEventListener("click", () => settingsDialog.close("cancel"));
+
+document.querySelectorAll(".preset-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    pixelCountInput.value = btn.dataset.leds;
+    pixelCountInput.focus();
+  });
+});
+
+settingsForm.addEventListener("submit", () => {
+  const nextLeds = Math.max(1, Math.min(128, parseInt(pixelCountInput.value, 10) || ledCount));
+  const nextGap = Math.max(0, Math.min(10, parseInt(textGapInput.value, 10) || 0));
+  const nextIp = settingsIpInput.value.trim();
+
+  if (nextLeds !== ledCount) resizeAllFrames(nextLeds);
+  textLineGap = nextGap;
+  ip = nextIp;
+  if (ip) localStorage.setItem(IP_KEY, ip);
+  else localStorage.removeItem(IP_KEY);
+
+  // Clear ?leds= query param if present so reload keeps the new Settings value
+  if (new URLSearchParams(location.search).has("leds")) {
+    const cleanUrl = location.pathname + location.hash;
+    history.replaceState(null, "", cleanUrl);
+  }
+
+  saveDB();
+  render();
+  pingDevice();
+  setStatus(`Settings saved (Pixels: ${ledCount}, Text gap: ${textLineGap}).`, "ok");
+});
+
+settingsDialog.addEventListener("close", () => {
+  settingsDialog.returnValue = "";
+});
+
+// Fallback for browsers without native <dialog closedby="any">
+if (!("closedBy" in HTMLDialogElement.prototype)) {
+  const outside = (e, dlg) => {
+    const r = dlg.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  settingsDialog.addEventListener("pointerdown", e => { pressedOutside = outside(e, settingsDialog); });
+  settingsDialog.addEventListener("pointerup", e => { if (pressedOutside && outside(e, settingsDialog)) settingsDialog.close(); });
+}
+
+// ---------- Send / Stop ----------
 async function sendToEsp() {
-  if (!ip) { setStatus("No device IP configured.", "err"); return; }
+  if (!ip) { setStatus("No device IP configured. Open Settings or Connect.", "err"); return; }
   if (!frames[currentFrame]) { setStatus("No frame selected.", "err"); return; }
 
   const ms = delayInMs();
@@ -624,7 +1339,6 @@ async function sendToEsp() {
   }
 }
 
-// ---------- Stop ----------
 async function stopEsp() {
   if (!ip) { setStatus("No device IP configured.", "err"); return; }
   setStatus("Stopping...");
@@ -642,14 +1356,13 @@ async function stopEsp() {
 // ---------- Online bulb ----------
 let online = false;
 function setOnline(v) {
-  if (online === v) return;
   online = v;
   bulb.classList.toggle("online", v);
   bulb.classList.toggle("offline", !v);
-  onlineText.textContent = v ? "Online" : "Offline";
+  onlineText.textContent = ip ? (v ? "Online" : "Offline") : "No IP";
 }
 async function pingDevice() {
-  if (!ip) { setOnline(false); onlineText.textContent = "No IP"; return; }
+  if (!ip) { setOnline(false); return; }
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 2500);
@@ -659,18 +1372,13 @@ async function pingDevice() {
   } catch { setOnline(false); }
 }
 
-// ---------- Buttons ----------
-document.getElementById("addLineBtn").addEventListener("click", () => {
-  if (!frames[currentFrame]) return;
-  frames[currentFrame].push(newLine());
-  saveDB(); render();
-});
-
+// ---------- Frame buttons ----------
 document.getElementById("sendBtn").addEventListener("click", sendToEsp);
 document.getElementById("stopBtn").addEventListener("click", stopEsp);
 
 document.getElementById("addFrameBtn").addEventListener("click", () => {
-  frames.push(newFrame());
+  const rows = frames[currentFrame] ? frames[currentFrame].length : 1;
+  frames.push(newFrame(rows));
   currentFrame = frames.length - 1;
   saveDB(); render();
 });
@@ -678,8 +1386,7 @@ document.getElementById("addFrameBtn").addEventListener("click", () => {
 document.getElementById("addFrameOldBtn").addEventListener("click", () => {
   if (!frames[currentFrame]) { frames.push(newFrame()); currentFrame = 0; }
   else {
-    const copy = frames[currentFrame].map(line => line.slice());
-    frames.push(copy);
+    frames.push(frames[currentFrame].map(line => line.slice()));
     currentFrame = frames.length - 1;
   }
   saveDB(); render();
@@ -707,16 +1414,20 @@ document.getElementById("deleteAllBtn").addEventListener("click", () => {
   setStatus("All frames deleted.", "ok");
 });
 
-// ---------- Export ----------
+// ---------- Export / Import ----------
 document.getElementById("exportBtn").addEventListener("click", () => {
   const db = {
-    delayValue: delayValue,
-    delayUnit: delayUnit,
-    startDelayValue: startDelayValue,
-    startDelayUnit: startDelayUnit,
-    ledCount: ledCount,
-    currentFrame: currentFrame,
-    frames: frames
+    delayValue,
+    delayUnit,
+    startDelayValue,
+    startDelayUnit,
+    textLineGap,
+    textDirection,
+    textFlipH,
+    textFlipV,
+    ledCount,
+    currentFrame,
+    frames
   };
   const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -728,7 +1439,6 @@ document.getElementById("exportBtn").addEventListener("click", () => {
   setStatus("Exported.", "ok");
 });
 
-// ---------- Import ----------
 document.getElementById("importBtn").addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {
   const file = fileInput.files[0];
@@ -739,12 +1449,12 @@ fileInput.addEventListener("change", () => {
       const db = JSON.parse(reader.result);
       if (!db || !Array.isArray(db.frames)) throw new Error("Invalid file");
 
+      if (typeof db.ledCount === "number" && db.ledCount > 0) {
+        ledCount = db.ledCount;
+      }
+
       db.frames = db.frames.map(frame =>
-        frame.map(line => {
-          const out = new Array(ledCount).fill(0);
-          for (let i = 0; i < ledCount; i++) out[i] = line[i] ? 1 : 0;
-          return out;
-        })
+        frame.map(line => resizeLine(line, ledCount))
       );
 
       frames = db.frames.length ? db.frames : [ newFrame() ];
@@ -753,11 +1463,18 @@ fileInput.addEventListener("change", () => {
       delayUnit = db.delayUnit === "s" ? "s" : "ms";
       startDelayValue = typeof db.startDelayValue === "number" ? db.startDelayValue : 0;
       startDelayUnit = db.startDelayUnit === "s" ? "s" : "ms";
+      textLineGap = typeof db.textLineGap === "number" ? db.textLineGap : textLineGap;
+      textDirection = ["ltr", "rtl", "ttb", "btt"].includes(db.textDirection) ? db.textDirection : textDirection;
+      textFlipH = !!db.textFlipH;
+      textFlipV = !!db.textFlipV;
 
       delayInput.value = delayValue;
       delayUnitEl.value = delayUnit;
       startDelayInput.value = startDelayValue;
       startDelayUnitEl.value = startDelayUnit;
+      textDirectionEl.value = textDirection;
+      textFlipHEl.checked = textFlipH;
+      textFlipVEl.checked = textFlipV;
 
       saveDB(); render();
       setStatus("Imported.", "ok");
@@ -771,22 +1488,22 @@ fileInput.addEventListener("change", () => {
 
 // ---------- Init ----------
 (function init() {
-  ledCount = getLedCount();
-
   const db = loadDB();
+  ledCount = resolveInitialLedCount(db);
+
   if (db && Array.isArray(db.frames) && db.frames.length) {
     frames = db.frames.map(frame =>
-      frame.map(line => {
-        const out = new Array(ledCount).fill(0);
-        for (let i = 0; i < ledCount; i++) out[i] = line[i] ? 1 : 0;
-        return out;
-      })
+      frame.map(line => resizeLine(line, ledCount))
     );
     currentFrame = Math.min(Math.max(0, db.currentFrame || 0), frames.length - 1);
     delayValue = typeof db.delayValue === "number" ? db.delayValue : 100;
     delayUnit = db.delayUnit === "s" ? "s" : "ms";
     startDelayValue = typeof db.startDelayValue === "number" ? db.startDelayValue : 0;
     startDelayUnit = db.startDelayUnit === "s" ? "s" : "ms";
+    textLineGap = typeof db.textLineGap === "number" ? db.textLineGap : 1;
+    textDirection = ["ltr", "rtl", "ttb", "btt"].includes(db.textDirection) ? db.textDirection : "ltr";
+    textFlipH = !!db.textFlipH;
+    textFlipV = !!db.textFlipV;
   } else {
     frames = [ newFrame() ];
     currentFrame = 0;
@@ -794,17 +1511,22 @@ fileInput.addEventListener("change", () => {
     delayUnit = "ms";
     startDelayValue = 0;
     startDelayUnit = "ms";
+    textLineGap = 1;
+    textDirection = "ltr";
+    textFlipH = false;
+    textFlipV = false;
   }
 
   delayInput.value = delayValue;
   delayUnitEl.value = delayUnit;
   startDelayInput.value = startDelayValue;
   startDelayUnitEl.value = startDelayUnit;
+  textDirectionEl.value = textDirection;
+  textFlipHEl.checked = textFlipH;
+  textFlipVEl.checked = textFlipV;
 
   saveDB();
   render();
-
-  // Start online check
   pingDevice();
   setInterval(pingDevice, 5000);
 })();

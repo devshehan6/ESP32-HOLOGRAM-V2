@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Control Panel • LED Controller</title>
+<title>LED Hardware Tester • Hologram Studio</title>
 <style>
   :root {
     --bg: #0f1220;
@@ -27,6 +27,27 @@
     padding: 16px 12px 90px;
   }
   .wrap { max-width: 980px; margin: 0 auto; }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .nav a {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    text-decoration: none;
+    font-size: .78rem;
+    font-weight: 600;
+    transition: border-color .15s, color .15s;
+  }
+  .nav a:hover { color: var(--text); border-color: var(--accent); }
+  .nav a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
   .topbar {
     display: flex;
@@ -211,9 +232,16 @@
 </head>
 <body>
   <div class="wrap">
+    <nav class="nav" aria-label="Primary navigation">
+      <a href="index.html">🏠 Home</a>
+      <a href="connect.html">📡 Connect</a>
+      <a href="test.html" class="active">💡 LED Tester</a>
+      <a href="frame.html">🎞️ Frame Studio</a>
+    </nav>
+
     <div class="topbar">
       <div>
-        <h1>LED Control Panel</h1>
+        <h1>LED Hardware Tester</h1>
         <div class="ip" id="ipLabel">—</div>
       </div>
       <div class="pills">
@@ -249,7 +277,7 @@
 
   <!-- Next button opens frame.html with current state -->
   <div class="next-bar">
-    <button class="btn primary" id="nextBtn">Next →</button>
+    <button class="btn primary" id="nextBtn">Open Frame Studio →</button>
   </div>
 
 <script>
